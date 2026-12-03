@@ -26,6 +26,10 @@ once users can update.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration handles your FireServiceRota / BrandweerRooster password and
+access tokens: it sends them only to the platform you chose, over HTTPS, keeps
+the tokens in memory and never logs them. Report any leak of them.
+
 Out of scope: Gladys Assistant itself (report to
 [GladysAssistant/Gladys](https://github.com/GladysAssistant/Gladys/security)) and
 the third-party services and APIs this integration talks to.

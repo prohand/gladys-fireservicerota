@@ -4,176 +4,838 @@
   "name": "FireServiceRota",
   "description": {
     "en": "FireServiceRota: callout alerts and availability of volunteer firefighters",
-    "fr": "Intégration FireServiceRota pour Gladys Assistant.",
-    "de": "FireServiceRota-Integration für Gladys Assistant.",
-    "es": "Integración de FireServiceRota para Gladys Assistant."
+    "fr": "Alertes d'intervention et disponibilité des pompiers volontaires FireServiceRota",
+    "de": "FireServiceRota: Einsatzalarme und Verfügbarkeit freiwilliger Feuerwehrleute",
+    "es": "FireServiceRota: alertas de intervención y disponibilidad de bomberos voluntarios"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-fireservicerota:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-fireservicerota/main/cover.png",
   "categories": ["services"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your FireServiceRota account",
+        "fr": "Votre compte FireServiceRota",
+        "de": "Ihr FireServiceRota-Konto",
+        "es": "Su cuenta de FireServiceRota"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Sign in with the account you use in the FireServiceRota or BrandweerRooster app. Gladys receives your callouts in real time, shows whether you are on duty and lets you answer an incident. Never rely on Gladys alone for emergency calls.",
+        "fr": "Connectez-vous avec le compte de l'application FireServiceRota ou BrandweerRooster. Gladys reçoit vos alertes en temps réel, indique si vous êtes de garde et vous permet de répondre à une intervention. Ne comptez jamais uniquement sur Gladys pour les appels d'urgence.",
+        "de": "Melden Sie sich mit dem Konto Ihrer FireServiceRota- oder BrandweerRooster-App an. Gladys empfängt Ihre Alarme in Echtzeit, zeigt an, ob Sie Dienst haben, und lässt Sie auf einen Einsatz antworten. Verlassen Sie sich bei Notrufen nie allein auf Gladys.",
+        "es": "Inicie sesión con la cuenta de la aplicación FireServiceRota o BrandweerRooster. Gladys recibe sus alertas en tiempo real, indica si está de guardia y le permite responder a una intervención. Nunca dependa solo de Gladys para las llamadas de emergencia."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.fireservicerota.co.uk",
+          "label": {
+            "en": "FireServiceRota",
+            "fr": "FireServiceRota",
+            "de": "FireServiceRota",
+            "es": "FireServiceRota"
+          }
+        },
+        {
+          "url": "https://www.brandweerrooster.nl",
+          "label": {
+            "en": "BrandweerRooster",
+            "fr": "BrandweerRooster",
+            "de": "BrandweerRooster",
+            "es": "BrandweerRooster"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "platform",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
+      "label": {
+        "en": "Platform",
+        "fr": "Plateforme",
+        "de": "Plattform",
+        "es": "Plataforma"
+      },
+      "description": {
+        "en": "The website your fire station uses.",
+        "fr": "Le site utilisé par votre caserne.",
+        "de": "Die Website, die Ihre Wache nutzt.",
+        "es": "El sitio web que usa su parque de bomberos."
+      },
+      "required": true,
+      "default": "www.brandweerrooster.nl",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "www.brandweerrooster.nl",
+          "label": {
+            "en": "BrandweerRooster (Netherlands)",
+            "fr": "BrandweerRooster (Pays-Bas)",
+            "de": "BrandweerRooster (Niederlande)",
+            "es": "BrandweerRooster (Países Bajos)"
+          }
+        },
+        {
+          "value": "www.fireservicerota.co.uk",
+          "label": {
+            "en": "FireServiceRota (international)",
+            "fr": "FireServiceRota (international)",
+            "de": "FireServiceRota (international)",
+            "es": "FireServiceRota (internacional)"
+          }
+        }
       ]
+    },
+    {
+      "key": "username",
+      "type": "string",
+      "label": {
+        "en": "Username (email)",
+        "fr": "Identifiant (e-mail)",
+        "de": "Benutzername (E-Mail)",
+        "es": "Usuario (correo electrónico)"
+      },
+      "placeholder": {
+        "en": "e.g. firefighter@example.com",
+        "fr": "ex. pompier@exemple.fr",
+        "de": "z. B. feuerwehr@beispiel.de",
+        "es": "p. ej. bombero@ejemplo.es"
+      },
+      "required": true
+    },
+    {
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      },
+      "required": true
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Duty refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement de la garde (s)",
+        "de": "Aktualisierungsintervall des Dienstes (s)",
+        "es": "Intervalo de actualización de la guardia (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the duty and the response are read, in seconds (one minute minimum). Incidents always arrive in real time.",
+        "fr": "Fréquence de lecture de la garde et de la réponse, en secondes (une minute minimum). Les interventions arrivent toujours en temps réel.",
+        "de": "Wie oft Dienst und Antwort gelesen werden, in Sekunden (mindestens eine Minute). Einsätze kommen immer in Echtzeit.",
+        "es": "Frecuencia de lectura de la guardia y la respuesta, en segundos (mínimo un minuto). Las intervenciones llegan siempre en tiempo real."
       },
       "required": false,
-      "default": 300,
+      "default": 60,
       "min": 60,
       "max": 3600
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "incident_received",
+      "label": {
+        "en": "New incident",
+        "fr": "Nouvelle intervention",
+        "de": "Neuer Einsatz",
+        "es": "Nueva intervención"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A callout was sent to you by FireServiceRota.",
+        "fr": "FireServiceRota vous a envoyé une alerte d'intervention.",
+        "de": "FireServiceRota hat Ihnen einen Einsatzalarm gesendet.",
+        "es": "FireServiceRota le ha enviado una alerta de intervención."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Account",
+            "fr": "Compte",
+            "de": "Konto",
+            "es": "Cuenta"
+          }
         },
         {
-          "key": "target",
+          "key": "priority",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Priority",
+            "fr": "Priorité",
+            "de": "Priorität",
+            "es": "Prioridad"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "a1",
+              "label": {
+                "en": "A1",
+                "fr": "A1",
+                "de": "A1",
+                "es": "A1"
+              }
+            },
+            {
+              "value": "a2",
+              "label": {
+                "en": "A2",
+                "fr": "A2",
+                "de": "A2",
+                "es": "A2"
+              }
+            },
+            {
+              "value": "b1",
+              "label": {
+                "en": "B1",
+                "fr": "B1",
+                "de": "B1",
+                "es": "B1"
+              }
+            },
+            {
+              "value": "b2",
+              "label": {
+                "en": "B2",
+                "fr": "B2",
+                "de": "B2",
+                "es": "B2"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "priority",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Priority",
+            "fr": "Priorité",
+            "de": "Priorität",
+            "es": "Prioridad"
+          }
+        },
+        {
+          "key": "body",
+          "type": "string",
+          "label": {
+            "en": "Incident text",
+            "fr": "Texte de l'intervention",
+            "de": "Einsatztext",
+            "es": "Texto de la intervención"
+          }
+        },
+        {
+          "key": "incident_type",
+          "type": "string",
+          "label": {
+            "en": "Incident type",
+            "fr": "Type d'intervention",
+            "de": "Einsatzart",
+            "es": "Tipo de intervención"
+          }
+        },
+        {
+          "key": "address",
+          "type": "string",
+          "label": {
+            "en": "Address",
+            "fr": "Adresse",
+            "de": "Adresse",
+            "es": "Dirección"
+          }
+        },
+        {
+          "key": "latitude",
+          "type": "number",
+          "label": {
+            "en": "Latitude",
+            "fr": "Latitude",
+            "de": "Breitengrad",
+            "es": "Latitud"
+          }
+        },
+        {
+          "key": "longitude",
+          "type": "number",
+          "label": {
+            "en": "Longitude",
+            "fr": "Longitude",
+            "de": "Längengrad",
+            "es": "Longitud"
+          }
+        },
+        {
+          "key": "incident_id",
+          "type": "string",
+          "label": {
+            "en": "Incident ID",
+            "fr": "ID de l'intervention",
+            "de": "Einsatz-ID",
+            "es": "ID de la intervención"
+          }
+        },
+        {
+          "key": "created_at",
+          "type": "string",
+          "label": {
+            "en": "Alert time",
+            "fr": "Heure de l'alerte",
+            "de": "Alarmzeit",
+            "es": "Hora de la alerta"
+          }
+        },
+        {
+          "key": "speech_url",
+          "type": "string",
+          "label": {
+            "en": "Spoken message (MP3 URL)",
+            "fr": "Message parlé (URL MP3)",
+            "de": "Gesprochene Nachricht (MP3-URL)",
+            "es": "Mensaje hablado (URL MP3)"
+          }
+        },
+        {
+          "key": "responder_mode",
+          "type": "string",
+          "label": {
+            "en": "Responder mode",
+            "fr": "Mode de réponse",
+            "de": "Antwortmodus",
+            "es": "Modo de respuesta"
+          }
+        }
+      ]
+    },
+    {
+      "key": "incident_updated",
+      "label": {
+        "en": "Incident updated",
+        "fr": "Intervention mise à jour",
+        "de": "Einsatz aktualisiert",
+        "es": "Intervención actualizada"
+      },
+      "description": {
+        "en": "An incident you received was updated (address, priority, text).",
+        "fr": "Une intervention reçue a été mise à jour (adresse, priorité, texte).",
+        "de": "Ein empfangener Einsatz wurde aktualisiert (Adresse, Priorität, Text).",
+        "es": "Una intervención recibida se ha actualizado (dirección, prioridad, texto)."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Account",
+            "fr": "Compte",
+            "de": "Konto",
+            "es": "Cuenta"
+          }
+        },
+        {
+          "key": "priority",
+          "type": "multi_select",
+          "label": {
+            "en": "Priority",
+            "fr": "Priorité",
+            "de": "Priorität",
+            "es": "Prioridad"
+          },
+          "options": [
+            {
+              "value": "a1",
+              "label": {
+                "en": "A1",
+                "fr": "A1",
+                "de": "A1",
+                "es": "A1"
+              }
+            },
+            {
+              "value": "a2",
+              "label": {
+                "en": "A2",
+                "fr": "A2",
+                "de": "A2",
+                "es": "A2"
+              }
+            },
+            {
+              "value": "b1",
+              "label": {
+                "en": "B1",
+                "fr": "B1",
+                "de": "B1",
+                "es": "B1"
+              }
+            },
+            {
+              "value": "b2",
+              "label": {
+                "en": "B2",
+                "fr": "B2",
+                "de": "B2",
+                "es": "B2"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "priority",
+          "type": "string",
+          "label": {
+            "en": "Priority",
+            "fr": "Priorité",
+            "de": "Priorität",
+            "es": "Prioridad"
+          }
+        },
+        {
+          "key": "body",
+          "type": "string",
+          "label": {
+            "en": "Incident text",
+            "fr": "Texte de l'intervention",
+            "de": "Einsatztext",
+            "es": "Texto de la intervención"
+          }
+        },
+        {
+          "key": "incident_type",
+          "type": "string",
+          "label": {
+            "en": "Incident type",
+            "fr": "Type d'intervention",
+            "de": "Einsatzart",
+            "es": "Tipo de intervención"
+          }
+        },
+        {
+          "key": "address",
+          "type": "string",
+          "label": {
+            "en": "Address",
+            "fr": "Adresse",
+            "de": "Adresse",
+            "es": "Dirección"
+          }
+        },
+        {
+          "key": "latitude",
+          "type": "number",
+          "label": {
+            "en": "Latitude",
+            "fr": "Latitude",
+            "de": "Breitengrad",
+            "es": "Latitud"
+          }
+        },
+        {
+          "key": "longitude",
+          "type": "number",
+          "label": {
+            "en": "Longitude",
+            "fr": "Longitude",
+            "de": "Längengrad",
+            "es": "Longitud"
+          }
+        },
+        {
+          "key": "incident_id",
+          "type": "string",
+          "label": {
+            "en": "Incident ID",
+            "fr": "ID de l'intervention",
+            "de": "Einsatz-ID",
+            "es": "ID de la intervención"
+          }
+        },
+        {
+          "key": "created_at",
+          "type": "string",
+          "label": {
+            "en": "Alert time",
+            "fr": "Heure de l'alerte",
+            "de": "Alarmzeit",
+            "es": "Hora de la alerta"
+          }
+        },
+        {
+          "key": "speech_url",
+          "type": "string",
+          "label": {
+            "en": "Spoken message (MP3 URL)",
+            "fr": "Message parlé (URL MP3)",
+            "de": "Gesprochene Nachricht (MP3-URL)",
+            "es": "Mensaje hablado (URL MP3)"
+          }
+        },
+        {
+          "key": "responder_mode",
+          "type": "string",
+          "label": {
+            "en": "Responder mode",
+            "fr": "Mode de réponse",
+            "de": "Antwortmodus",
+            "es": "Modo de respuesta"
+          }
+        }
+      ]
+    },
+    {
+      "key": "duty_changed",
+      "label": {
+        "en": "Duty started or ended",
+        "fr": "Début ou fin de garde",
+        "de": "Dienstbeginn oder -ende",
+        "es": "Inicio o fin de guardia"
+      },
+      "description": {
+        "en": "You went on duty, or your duty ended.",
+        "fr": "Votre garde a commencé ou s'est terminée.",
+        "de": "Ihr Dienst hat begonnen oder ist zu Ende.",
+        "es": "Su guardia ha empezado o ha terminado."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Account",
+            "fr": "Compte",
+            "de": "Konto",
+            "es": "Cuenta"
+          }
+        },
+        {
+          "key": "duty",
+          "type": "select",
+          "label": {
+            "en": "Change",
+            "fr": "Changement",
+            "de": "Änderung",
+            "es": "Cambio"
+          },
+          "options": [
+            {
+              "value": "on_duty",
+              "label": {
+                "en": "Duty started",
+                "fr": "Début de garde",
+                "de": "Dienstbeginn",
+                "es": "Inicio de guardia"
+              }
+            },
+            {
+              "value": "off_duty",
+              "label": {
+                "en": "Duty ended",
+                "fr": "Fin de garde",
+                "de": "Dienstende",
+                "es": "Fin de guardia"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "duty",
+          "type": "string",
+          "label": {
+            "en": "Duty (on_duty / off_duty)",
+            "fr": "Garde (on_duty / off_duty)",
+            "de": "Dienst (on_duty / off_duty)",
+            "es": "Guardia (on_duty / off_duty)"
+          }
+        },
+        {
+          "key": "assigned_function",
+          "type": "string",
+          "label": {
+            "en": "Assigned function",
+            "fr": "Fonction assignée",
+            "de": "Zugewiesene Funktion",
+            "es": "Función asignada"
+          }
+        },
+        {
+          "key": "end_time",
+          "type": "string",
+          "label": {
+            "en": "Duty end time",
+            "fr": "Heure de fin de garde",
+            "de": "Dienstende (Uhrzeit)",
+            "es": "Hora de fin de guardia"
+          }
+        }
+      ]
+    },
+    {
+      "key": "connection_lost",
+      "label": {
+        "en": "FireServiceRota connection lost",
+        "fr": "Connexion FireServiceRota perdue",
+        "de": "FireServiceRota-Verbindung verloren",
+        "es": "Conexión con FireServiceRota perdida"
+      },
+      "description": {
+        "en": "Gladys can no longer receive your callouts.",
+        "fr": "Gladys ne peut plus recevoir vos alertes.",
+        "de": "Gladys kann Ihre Alarme nicht mehr empfangen.",
+        "es": "Gladys ya no puede recibir sus alertas."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Account",
+            "fr": "Compte",
+            "de": "Konto",
+            "es": "Cuenta"
+          }
+        },
+        {
+          "key": "reason",
+          "type": "multi_select",
+          "label": {
+            "en": "Reason",
+            "fr": "Cause",
+            "de": "Ursache",
+            "es": "Causa"
+          },
+          "options": [
+            {
+              "value": "stream",
+              "label": {
+                "en": "Real-time alerts down",
+                "fr": "Alertes temps réel coupées",
+                "de": "Echtzeitalarme unterbrochen",
+                "es": "Alertas en tiempo real caídas"
+              }
+            },
+            {
+              "value": "api",
+              "label": {
+                "en": "Service unreachable",
+                "fr": "Service injoignable",
+                "de": "Dienst nicht erreichbar",
+                "es": "Servicio no disponible"
+              }
+            },
+            {
+              "value": "authentication",
+              "label": {
+                "en": "Login refused",
+                "fr": "Connexion refusée",
+                "de": "Anmeldung abgelehnt",
+                "es": "Inicio de sesión rechazado"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Reason",
+            "fr": "Cause",
+            "de": "Ursache",
+            "es": "Causa"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "respond_to_incident",
+      "label": {
+        "en": "Respond to the incident",
+        "fr": "Répondre à l'intervention",
+        "de": "Auf den Einsatz antworten",
+        "es": "Responder a la intervención"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Tell your station whether you are coming to the current incident.",
+        "fr": "Indique à votre caserne si vous venez sur l'intervention en cours.",
+        "de": "Teilt Ihrer Wache mit, ob Sie zum laufenden Einsatz kommen.",
+        "es": "Indica a su parque si acude a la intervención en curso."
+      },
+      "timeout_seconds": 20,
       "fields": [
         {
-          "key": "device",
+          "key": "response",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "Response",
+            "fr": "Réponse",
+            "de": "Antwort",
+            "es": "Respuesta"
+          },
+          "required": true,
+          "default": "acknowledge",
+          "options": [
+            {
+              "value": "acknowledge",
+              "label": {
+                "en": "I am coming",
+                "fr": "Je viens",
+                "de": "Ich komme",
+                "es": "Acudo"
+              }
+            },
+            {
+              "value": "reject",
+              "label": {
+                "en": "I am not coming",
+                "fr": "Je ne viens pas",
+                "de": "Ich komme nicht",
+                "es": "No acudo"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "sent",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Response sent",
+            "fr": "Réponse envoyée",
+            "de": "Antwort gesendet",
+            "es": "Respuesta enviada"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Recorded response",
+            "fr": "Réponse enregistrée",
+            "de": "Erfasste Antwort",
+            "es": "Respuesta registrada"
+          }
+        },
+        {
+          "key": "incident_id",
+          "type": "string",
+          "label": {
+            "en": "Incident ID",
+            "fr": "ID de l'intervention",
+            "de": "Einsatz-ID",
+            "es": "ID de la intervención"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh_status",
+      "label": {
+        "en": "Refresh the duty status",
+        "fr": "Rafraîchir l'état de garde",
+        "de": "Dienststatus aktualisieren",
+        "es": "Actualizar el estado de guardia"
+      },
+      "description": {
+        "en": "Read your duty and your response from FireServiceRota now.",
+        "fr": "Lit maintenant votre garde et votre réponse sur FireServiceRota.",
+        "de": "Liest jetzt Ihren Dienst und Ihre Antwort aus FireServiceRota.",
+        "es": "Lee ahora su guardia y su respuesta en FireServiceRota."
+      },
+      "timeout_seconds": 30,
+      "outputs": [
+        {
+          "key": "on_duty",
+          "type": "boolean",
+          "label": {
+            "en": "On duty",
+            "fr": "De garde",
+            "de": "Im Dienst",
+            "es": "De guardia"
+          }
+        },
+        {
+          "key": "assigned_function",
+          "type": "string",
+          "label": {
+            "en": "Assigned function",
+            "fr": "Fonction assignée",
+            "de": "Zugewiesene Funktion",
+            "es": "Función asignada"
+          }
+        },
+        {
+          "key": "duty_end_time",
+          "type": "string",
+          "label": {
+            "en": "Duty end time",
+            "fr": "Heure de fin de garde",
+            "de": "Dienstende (Uhrzeit)",
+            "es": "Hora de fin de guardia"
+          }
+        },
+        {
+          "key": "response_status",
+          "type": "string",
+          "label": {
+            "en": "Response to the incident",
+            "fr": "Réponse à l'intervention",
+            "de": "Antwort auf den Einsatz",
+            "es": "Respuesta a la intervención"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "responder_status",
+      "label": {
+        "en": "FireServiceRota",
+        "fr": "FireServiceRota",
+        "de": "FireServiceRota",
+        "es": "FireServiceRota"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Duty, last incident and quick response buttons.",
+        "fr": "Garde, dernière intervention et boutons de réponse rapide.",
+        "de": "Dienst, letzter Einsatz und Schnellantwort-Tasten.",
+        "es": "Guardia, última intervención y botones de respuesta rápida."
+      },
+      "icon": "bell",
+      "action_timeout_seconds": 20
     }
   ]
 }

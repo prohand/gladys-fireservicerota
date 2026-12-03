@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="534" viewBox="0 0 800 534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b71c1c"/>
+      <stop offset="1" stop-color="#7f0e0e"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#ff6f00"/>
+      <stop offset="1" stop-color="#ffca28"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="534" fill="url(#bg)"/>
+  <!-- Diagonal stripes, like the reflective bands of a fire engine -->
+  <g opacity="0.08" fill="#ffffff">
+    <path d="M560 0h60L360 534h-60z"/>
+    <path d="M660 0h30L430 534h-30z"/>
+  </g>
+
+  <!-- Pager / phone receiving a callout -->
+  <g transform="translate(400 190)">
+    <circle r="118" fill="#ffffff" opacity="0.12"/>
+    <circle r="92" fill="#ffffff"/>
+    <!-- Flame -->
+    <path d="M0 -62 C 18 -38 44 -22 44 12 C 44 40 24 58 0 58 C -24 58 -44 40 -44 12 C -44 -8 -32 -20 -22 -30 C -20 -14 -12 -6 -4 -4 C -10 -26 -6 -46 0 -62 Z" fill="url(#flame)"/>
+    <path d="M2 -6 C 12 6 22 14 22 28 C 22 42 12 50 0 50 C -12 50 -22 42 -22 30 C -22 20 -14 12 -8 6 C -6 14 -2 18 2 18 C 0 8 0 2 2 -6 Z" fill="#fff3e0"/>
+    <!-- Alert waves -->
+    <g fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round">
+      <path d="M118 -46 A 70 70 0 0 1 118 46"/>
+      <path d="M146 -72 A 110 110 0 0 1 146 72" opacity="0.6"/>
+      <path d="M-118 -46 A 70 70 0 0 0 -118 46"/>
+      <path d="M-146 -72 A 110 110 0 0 0 -146 72" opacity="0.6"/>
+    </g>
+    <!-- "I am coming" check badge -->
+    <g transform="translate(66 64)">
+      <circle r="28" fill="#2e7d32" stroke="#ffffff" stroke-width="6"/>
+      <path d="M-12 1 L-3 10 L13 -8" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <text x="400" y="400" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="68" font-weight="bold" fill="#ffffff">FireServiceRota</text>
+  <text x="400" y="452" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="26" fill="#ffe0e0">Callouts · Duty · Response</text>
+  <text x="400" y="500" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="20" fill="#ffcdd2" opacity="0.85">for Gladys Assistant</text>
+</svg>

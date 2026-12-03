@@ -10,21 +10,25 @@
 // rest of the code never has to deal with `undefined`.
 // -----------------------------------------------------------------------------
 
+// The two platforms of the service, as in the Home Assistant integration:
+// BrandweerRooster is the Dutch original, FireServiceRota its international
+// brand. The value is the API host.
+export const PLATFORMS = {
+  BRANDWEERROOSTER: 'www.brandweerrooster.nl',
+  FIRESERVICEROTA: 'www.fireservicerota.co.uk',
+};
+
 // Defaults: they MUST stay consistent with the `default` values declared in the
 // `config_schema` of the manifest.
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  platform: PLATFORMS.BRANDWEERROOSTER,
+  username: '',
+  password: '',
+  // Seconds between two reads of the availability (duty) and of the response
+  // to the current incident. Gladys polls at most once a minute: slower
+  // intervals are applied by skipping polls (see createPoller in
+  // src/devices/index.js). The incidents themselves are pushed in real time.
+  poll_frequency: 60,
 };
 
 /**
@@ -32,14 +36,24 @@ export const DEFAULT_CONFIG = {
  * @param {Record<string, unknown>} raw config returned by the SDK
  */
 export function normalizeConfig(raw = {}) {
+  const platform = Object.values(PLATFORMS).includes(raw.platform)
+    ? raw.platform
+    : DEFAULT_CONFIG.platform;
+  const pollFrequency = Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency);
   return {
     ...DEFAULT_CONFIG,
     ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    platform,
+    username: String(raw.username ?? '').trim(),
+    password: String(raw.password ?? ''),
+    // Force the type: config may arrive as strings from a form.
+    poll_frequency: Number.isFinite(pollFrequency)
+      ? Math.min(Math.max(pollFrequency, 60), 3600)
+      : DEFAULT_CONFIG.poll_frequency,
   };
+}
+
+/** Both credentials are filled in. */
+export function isConfigured(config) {
+  return config.username.length > 0 && config.password.length > 0;
 }
