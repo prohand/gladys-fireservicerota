@@ -2,7 +2,9 @@
 
 FireServiceRota: callout alerts and availability of volunteer firefighters
 
-_Intégration FireServiceRota pour Gladys Assistant._
+_Alertes d'intervention et disponibilité des pompiers volontaires FireServiceRota / BrandweerRooster dans Gladys._
+
+Receive your FireServiceRota and BrandweerRooster callouts in real time, see whether you are on duty, and acknowledge or reject an incident from Gladys: device, scene triggers and actions, dashboard widget. A port of the Home Assistant [FireServiceRota integration](https://www.home-assistant.io/integrations/fireservicerota/).
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
 

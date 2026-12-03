@@ -2,7 +2,7 @@
   "name": "gladys-fireservicerota",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "FireServiceRota integration for Gladys Assistant: callout alerts and availability of volunteer firefighters.",
   "type": "module",
   "main": "index.js",
   "scripts": {

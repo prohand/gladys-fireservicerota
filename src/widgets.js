@@ -1,166 +1,217 @@
 // -----------------------------------------------------------------------------
-// Dashboard widgets (SDK v0.14+, Gladys 5.1+).
+// Dashboard widget (manifest `widgets`).
 //
-// A widget puts the integration's own data on the Gladys dashboard without a
-// dedicated core widget. The manifest `widgets` field declares its identity
-// (key, label, icon, optional per-instance `settings`); at runtime the
-// integration returns a DECLARATIVE content — `text`, `value`, `gauge`,
-// `status`, `chart`, `card-list`, `image`, `button` — that the core renders
-// with its own theme, dark mode and translations. No HTML, no CSS.
-//
-// Each entry of WIDGETS is keyed by the widget `key` and exposes:
-//   - get(gladys, { settings, language, units, config }): the content,
-//     registered by index.js with `gladys.onWidgetGet(key, ...)`;
-//   - action(gladys, { actionKey, params, settings, config }) (optional): a
-//     tapped `button` carrying an `action`, registered with
-//     `gladys.onWidgetAction`.
-//
-// Check your contents in the tests with `validateWidgetContent` (exported by
-// the SDK, see test/widgets.test.js), or run with DEBUG=gladys-integration-sdk
-// to have the SDK log every violation of the vocabulary and the budget.
+// `responder_status` shows what a volunteer looks at when the pager goes off:
+// on duty or not (and until when), the last incident with its priority and
+// address, the response sent, and two buttons to acknowledge or reject the
+// incident while it can still be answered. The content is declarative: the
+// core renders it with its own theme and picks the language from the
+// multi-language objects.
 // -----------------------------------------------------------------------------
 
-import {
-  createLogger,
-  DEVICE_FEATURE_CATEGORIES,
-  DEVICE_TRANSPORTS,
-  WIDGET_COLORS,
-} from '@gladysassistant/integration-sdk';
-import { identifyDevice } from './devices/index.js';
-import { weatherStation } from './devices/weatherStation.js';
-import { plug } from './devices/plug.js';
-import { light } from './devices/light.js';
+import { createLogger, WIDGET_COLORS } from '@gladysassistant/integration-sdk';
+import { responseMessage } from './service.js';
 
 const logger = createLogger({ name: 'widgets' });
 
 // Widget key, as declared in the manifest `widgets` field.
-export const DEMO_STATUS_WIDGET = 'demo_status';
+export const RESPONDER_STATUS_WIDGET = 'responder_status';
 
-// Keys of the `button` actions the demo_status content declares.
-const DEMO_STATUS_ACTIONS = { IDENTIFY_LIGHT: 'identify_light' };
+// Keys of the `button` actions the content declares.
+export const WIDGET_ACTIONS = { ACKNOWLEDGE: 'acknowledge', REJECT: 'reject' };
 
-// How the plug transport reads in the status list.
-const TRANSPORT_STATUS = {
-  [DEVICE_TRANSPORTS.LOCAL]: { value: { en: 'Local', fr: 'Locale' }, color: WIDGET_COLORS.SUCCESS },
-  [DEVICE_TRANSPORTS.CLOUD]: { value: { en: 'Cloud', fr: 'Cloud' }, color: WIDGET_COLORS.INFO },
-  [DEVICE_TRANSPORTS.UNREACHABLE]: {
-    value: { en: 'Unreachable', fr: 'Injoignable' },
-    color: WIDGET_COLORS.DANGER,
+const L = {
+  duty: { en: 'Duty', fr: 'Garde', de: 'Dienst', es: 'Guardia' },
+  onDuty: { en: 'On duty', fr: 'De garde', de: 'Im Dienst', es: 'De guardia' },
+  offDuty: { en: 'Not on duty', fr: 'Pas de garde', de: 'Nicht im Dienst', es: 'Fuera de guardia' },
+  until: { en: 'Until', fr: 'Jusqu’à', de: 'Bis', es: 'Hasta' },
+  function: { en: 'Function', fr: 'Fonction', de: 'Funktion', es: 'Función' },
+  response: { en: 'My response', fr: 'Ma réponse', de: 'Meine Antwort', es: 'Mi respuesta' },
+  acknowledged: { en: 'Coming', fr: 'Je viens', de: 'Ich komme', es: 'Acudo' },
+  rejected: { en: 'Not coming', fr: 'Je ne viens pas', de: 'Ich komme nicht', es: 'No acudo' },
+  noResponse: { en: 'None yet', fr: 'Pas encore', de: 'Noch keine', es: 'Aún ninguna' },
+  connection: { en: 'Connection', fr: 'Connexion', de: 'Verbindung', es: 'Conexión' },
+  online: { en: 'Connected', fr: 'Connecté', de: 'Verbunden', es: 'Conectado' },
+  offline: { en: 'Disconnected', fr: 'Déconnecté', de: 'Getrennt', es: 'Desconectado' },
+  noIncident: {
+    en: 'No incident received yet.',
+    fr: 'Aucune intervention reçue pour l’instant.',
+    de: 'Noch kein Einsatz empfangen.',
+    es: 'Aún no se ha recibido ninguna intervención.',
   },
+  notConnected: {
+    en: 'Not connected to FireServiceRota: check the configuration.',
+    fr: 'Non connecté à FireServiceRota : vérifiez la configuration.',
+    de: 'Nicht mit FireServiceRota verbunden: Konfiguration prüfen.',
+    es: 'Sin conexión con FireServiceRota: compruebe la configuración.',
+  },
+  incident: { en: 'Incident', fr: 'Intervention', de: 'Einsatz', es: 'Intervención' },
+  acknowledge: { en: 'I am coming', fr: 'Je viens', de: 'Ich komme', es: 'Acudo' },
+  reject: { en: 'Not coming', fr: 'Je ne viens pas', de: 'Komme nicht', es: 'No acudo' },
 };
 
-// A live tile references a feature by its external_id: read it from the
-// discovery payload itself, so the widget and the device never disagree.
-function featureExternalId(gladys, config, blueprint, category) {
-  const device = blueprint.buildDevice(gladys, config);
-  return device.features.find((feature) => feature.category === category).external_id;
+const clip = (value, max) =>
+  typeof value === 'string' && value.length > max ? `${value.slice(0, max - 1)}…` : value;
+
+/**
+ * `03/12 18:30` from an API date, in the time zone the platform wrote it in
+ * (the fire station's): the container clock may run in UTC.
+ */
+export function formatStationTime(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value ?? '');
+  if (!match) {
+    return null;
+  }
+  const [, , month, day, hours, minutes] = match;
+  return `${day}/${month} ${hours}:${minutes}`;
 }
 
-function plugConnectionStatus(gladys, config) {
-  const { transport, degraded } = plug.transport(gladys, config);
-  const { value, color } = TRANSPORT_STATUS[transport];
-  if (degraded) {
+function dutyItems(service) {
+  const items = [
+    {
+      label: L.duty,
+      icon: 'shield',
+      value: service.onDuty ? L.onDuty : L.offDuty,
+      color: service.onDuty ? WIDGET_COLORS.SUCCESS : WIDGET_COLORS.NEUTRAL,
+    },
+  ];
+  const until = service.onDuty ? formatStationTime(service.availability?.end_time) : null;
+  if (until) {
+    items.push({ label: L.until, icon: 'clock', value: until, color: WIDGET_COLORS.NEUTRAL });
+  }
+  if (service.onDuty && service.availability?.assigned_function) {
+    items.push({
+      label: L.function,
+      icon: 'user',
+      value: clip(service.availability.assigned_function, 40),
+      color: WIDGET_COLORS.INFO,
+    });
+  }
+  return items;
+}
+
+function responseItem(service) {
+  const status = service.response?.status;
+  if (status === 'acknowledged') {
     return {
-      value: { en: `${value.en} (degraded mode)`, fr: `${value.fr} (mode dégradé)` },
-      color: WIDGET_COLORS.WARNING,
+      label: L.response,
+      icon: 'check',
+      value: L.acknowledged,
+      color: WIDGET_COLORS.SUCCESS,
     };
   }
-  return { value, color };
+  if (status === 'rejected') {
+    return { label: L.response, icon: 'x', value: L.rejected, color: WIDGET_COLORS.DANGER };
+  }
+  return {
+    label: L.response,
+    icon: 'help-circle',
+    value: L.noResponse,
+    color: WIDGET_COLORS.WARNING,
+  };
+}
+
+function incidentCard(incident) {
+  const address = incident.address?.formatted_address;
+  const item = {
+    title: clip(incident.body || L.incident.en, 60),
+    description: clip([incident.body, address].filter(Boolean).join('\n\n') || L.incident.en, 2000),
+  };
+  if (address) {
+    item.subtitle = clip(address, 80);
+  }
+  if (incident.created_at) {
+    item.date = incident.created_at;
+  }
+  if (incident.prio) {
+    item.badge = {
+      text: clip(String(incident.prio).toUpperCase(), 16),
+      // Priority "a…" is the most urgent one, like the Home Assistant icon.
+      color: String(incident.prio).toLowerCase().startsWith('a')
+        ? WIDGET_COLORS.DANGER
+        : WIDGET_COLORS.WARNING,
+    };
+  }
+  return { type: 'card-list', display: 'list', items: [item] };
+}
+
+/** The widget content for the current state of the service. */
+export function buildResponderContent(service) {
+  if (!service.account) {
+    return {
+      ttl_seconds: 60,
+      components: [{ type: 'text', variant: 'body', text: L.notConnected }],
+    };
+  }
+  const components = [];
+  if (service.incident) {
+    components.push(incidentCard(service.incident));
+  } else {
+    components.push({ type: 'text', variant: 'caption', text: L.noIncident });
+  }
+  const items = [...dutyItems(service)];
+  if (service.incident) {
+    items.push(responseItem(service));
+  }
+  items.push({
+    label: L.connection,
+    icon: 'wifi',
+    value: service.online === false ? L.offline : L.online,
+    color: service.online === false ? WIDGET_COLORS.DANGER : WIDGET_COLORS.SUCCESS,
+  });
+  components.push({ type: 'status', items });
+  // The buttons only show while the incident can be answered.
+  if (service.responseBlocker() === null) {
+    components.push(
+      {
+        type: 'button',
+        label: L.acknowledge,
+        icon: 'check',
+        style: 'primary',
+        action: { key: WIDGET_ACTIONS.ACKNOWLEDGE, confirm: true },
+      },
+      {
+        type: 'button',
+        label: L.reject,
+        icon: 'x',
+        style: 'danger',
+        action: { key: WIDGET_ACTIONS.REJECT, confirm: true },
+      },
+    );
+  }
+  return {
+    // The service nudges the widget on every change (incident, duty,
+    // response, connection): the TTL is only a safety net, short enough to
+    // hide the buttons once the response window closes.
+    ttl_seconds: 60,
+    components,
+  };
 }
 
 export const WIDGETS = {
-  [DEMO_STATUS_WIDGET]: {
-    // `settings` holds the per-instance values of the declared `settings`
-    // (none here); `language` and `units` are those of the user viewing the
-    // dashboard, for the values you format yourself. Multi-language objects
-    // (`{ en, fr }`) are picked by the core, like everywhere else.
-    async get(gladys, { config }) {
-      logger.debug(`onWidgetGet <- ${DEMO_STATUS_WIDGET}`);
-      return {
-        // Reload policy: the computed parts below only change with the
-        // config, and index.js nudges the widget on every (re)connection and
-        // config update (see refreshWidgets) — the TTL is just a safety net.
-        ttl_seconds: 300,
-        components: [
-          // Device-bound tiles: LIVE, they follow the published states over
-          // the core's real-time path. No TTL, no nudge involved.
-          {
-            type: 'value',
-            label: { en: 'Temperature', fr: 'Température' },
-            icon: 'thermometer',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              weatherStation,
-              DEVICE_FEATURE_CATEGORIES.TEMPERATURE_SENSOR,
-            ),
-          },
-          {
-            type: 'value',
-            label: { en: 'Office plug', fr: 'Prise du bureau' },
-            icon: 'zap',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              plug,
-              DEVICE_FEATURE_CATEGORIES.ENERGY_SENSOR,
-            ),
-          },
-          // Computed rows: what the integration knows that no device feature
-          // carries. Served from the core cache until the TTL or a nudge.
-          {
-            type: 'status',
-            items: [
-              {
-                label: { en: 'Plug connection', fr: 'Connexion de la prise' },
-                icon: 'wifi',
-                ...plugConnectionStatus(gladys, config),
-              },
-              {
-                label: { en: 'Observed location', fr: 'Position observée' },
-                icon: 'map-pin',
-                value: `${config.latitude.toFixed(2)}, ${config.longitude.toFixed(2)}`,
-                color: WIDGET_COLORS.NEUTRAL,
-              },
-            ],
-          },
-          // `params` are declared HERE and sent back as-is: the handler never
-          // receives user input (a dashboard can hang on a public wall).
-          {
-            type: 'button',
-            label: { en: 'Identify the light', fr: 'Identifier la lampe' },
-            icon: 'eye',
-            style: 'secondary',
-            action: {
-              key: DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT,
-              params: { device: light.deviceExternalId(gladys) },
-            },
-          },
-        ],
-      };
+  [RESPONDER_STATUS_WIDGET]: {
+    async get(service) {
+      logger.debug(`onWidgetGet <- ${RESPONDER_STATUS_WIDGET}`);
+      return buildResponderContent(service);
     },
 
-    // Resolve an optional toast (string or multi-language object, ≤ 200
-    // characters). After a successful action the core drops the cached
-    // content and every open dashboard refetches it: no nudge needed.
-    async action(gladys, { actionKey, params, config }) {
-      logger.info(`onWidgetAction <- ${DEMO_STATUS_WIDGET}.${actionKey}`);
-      if (actionKey === DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT) {
-        return identifyDevice(gladys, params.device, config);
+    // Resolve the toast shown to the user. A response that cannot be sent is
+    // explained, not thrown: the user sees why.
+    async action(service, { actionKey }) {
+      logger.info(`onWidgetAction <- ${RESPONDER_STATUS_WIDGET}.${actionKey}`);
+      if (actionKey !== WIDGET_ACTIONS.ACKNOWLEDGE && actionKey !== WIDGET_ACTIONS.REJECT) {
+        throw new Error(`Unknown widget action: ${actionKey}`);
       }
-      // Throwing acks the action as failed: the message reaches the user.
-      throw new Error(`Unknown widget action: ${actionKey}`);
+      const acknowledge = actionKey === WIDGET_ACTIONS.ACKNOWLEDGE;
+      const result = await service.respond(acknowledge);
+      return responseMessage(result, acknowledge);
     },
   },
 };
 
 /**
- * Freshness nudge: ask the core to re-pull every widget NOW instead of
- * waiting for the content TTL. Call it when you KNOW a computed content
- * changed (here: the config, which drives the plug transport and the observed
- * location) — and after every (re)connection, since the nudges are
- * fire-and-forget: rate-limited core-side to 1 per 10 s per widget, dropped
- * silently while disconnected.
+ * Freshness nudge: ask the core to re-pull every widget now. Rate-limited
+ * core-side (1 per 10 s per widget), dropped while disconnected.
  */
 export function refreshWidgets(gladys) {
   for (const key of Object.keys(WIDGETS)) {
